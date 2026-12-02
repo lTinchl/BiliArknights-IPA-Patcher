@@ -93,6 +93,7 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
 @interface ABBridgeMenuOptionButton : UIButton
 @property(nonatomic) BOOL biliChannel;
 @property(nonatomic) BOOL activeChannel;
+@property(nonatomic) BOOL frostedAppearance;
 @property(nonatomic, strong) UIView *dotView;
 @property(nonatomic, strong) UILabel *nameLabel;
 @property(nonatomic, strong) UILabel *checkLabel;
@@ -132,6 +133,19 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
 }
 
 - (void)applyAppearance {
+    if (self.frostedAppearance) {
+        self.dotView.hidden = YES;
+        self.checkLabel.hidden = YES;
+        self.nameLabel.frame = self.bounds;
+        self.nameLabel.textAlignment = NSTextAlignmentCenter;
+        NSString *title = self.biliChannel ? @"B服登录" : @"官服登录";
+        self.nameLabel.text = self.activeChannel ? [@"✓ " stringByAppendingString:title] : title;
+        self.nameLabel.textColor = UIColor.whiteColor;
+        self.layer.cornerRadius = CGRectGetHeight(self.bounds) * 0.5;
+        self.layer.borderWidth = 0.0;
+        self.backgroundColor = [UIColor colorWithWhite:1.0 alpha:(self.highlighted ? 0.32 : 0.18)];
+        return;
+    }
     if (self.biliChannel) {
         self.dotView.backgroundColor = ABBiliAccentColor(self.activeChannel ? 1.0 : 0.55);
         self.checkLabel.textColor = ABBiliAccentColor(1.0);
@@ -411,16 +425,11 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
     if (@available(iOS 26.0, *)) glassMenu = self.button.configuration != nil;
     if (glassMenu) {
         // Keep the glass fully opaque as a view; the material supplies transparency.
-        UIVisualEffect *material = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark];
-        Class glassClass = NSClassFromString(@"UIGlassEffect");
-        SEL factory = NSSelectorFromString(@"effectWithStyle:");
-        if ([glassClass respondsToSelector:factory]) {
-            material = ((id (*)(id, SEL, NSInteger))objc_msgSend)(glassClass, factory, 0);
-        }
+        UIVisualEffect *material = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
         panel.backgroundColor = UIColor.clearColor;
         panel.layer.cornerRadius = 24.0;
         panel.layer.cornerCurve = kCACornerCurveContinuous;
-        panel.layer.borderWidth = 0.5;
+        panel.layer.borderWidth = 0.0;
         panel.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
         panel.layer.shadowOpacity = 0.18;
         UIVisualEffectView *surface = [[UIVisualEffectView alloc] initWithEffect:material];
@@ -431,13 +440,7 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
         surface.clipsToBounds = YES;
         surface.userInteractionEnabled = NO;
         [panel addSubview:surface];
-
-        UIVisualEffectView *backgroundBlur = [[UIVisualEffectView alloc]
-            initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
-        backgroundBlur.frame = backdrop.bounds;
-        backgroundBlur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        backgroundBlur.userInteractionEnabled = NO;
-        [backdrop addSubview:backgroundBlur];
+        surface.contentView.backgroundColor = [UIColor colorWithWhite:0.8 alpha:0.10];
     }
 
     UILabel *header = [[UILabel alloc] initWithFrame:CGRectMake(12.0, 0.0, CGRectGetWidth(panelFrame) - 24.0, 28.0)];
@@ -453,6 +456,7 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
 
     UIView *divider = [[UIView alloc] initWithFrame:CGRectMake(10.0, 28.0, CGRectGetWidth(panelFrame) - 20.0, 0.5)];
     divider.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
+    divider.hidden = glassMenu;
     [panel addSubview:divider];
 
     BOOL isBili = ABUseBili ? YES : NO;
@@ -473,8 +477,8 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
 
     if (glassMenu) {
         for (ABBridgeMenuOptionButton *row in @[officialBtn, biliBtn]) {
-            row.layer.cornerRadius = 14.0;
-            row.layer.borderWidth = 0.0;
+            row.frostedAppearance = YES;
+            [row applyAppearance];
         }
     }
 
