@@ -57,9 +57,11 @@ struct PatchOptionsCard: View {
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 16)
-            Toggle("iOS 26 ??????", isOn: $useIOS26GlassButton)
+            Toggle("iOS 26 玻璃登录按钮", isOn: $useIOS26GlassButton)
+                .font(.subheadline.weight(.semibold))
+                .tint(AppTheme.brandCyan)
                 .padding(.horizontal, 18)
-            Text("?? iOS 26?????????")
+            Text("游戏内登录渠道按钮使用液态玻璃风格；需要 iOS 26，旧系统保留原样式")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 18)
