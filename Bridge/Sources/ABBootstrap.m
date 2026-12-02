@@ -407,10 +407,48 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
     panel.layer.shadowOffset = CGSizeMake(0.0, 6.0);
     panel.clipsToBounds = NO;
 
+    BOOL glassMenu = NO;
+    if (@available(iOS 26.0, *)) glassMenu = self.button.configuration != nil;
+    if (glassMenu) {
+        // Keep the glass fully opaque as a view; the material supplies transparency.
+        UIVisualEffect *material = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark];
+        Class glassClass = NSClassFromString(@"UIGlassEffect");
+        SEL factory = NSSelectorFromString(@"effectWithStyle:");
+        if ([glassClass respondsToSelector:factory]) {
+            material = ((id (*)(id, SEL, NSInteger))objc_msgSend)(glassClass, factory, 0);
+        }
+        panel.backgroundColor = UIColor.clearColor;
+        panel.layer.cornerRadius = 24.0;
+        panel.layer.cornerCurve = kCACornerCurveContinuous;
+        panel.layer.borderWidth = 0.5;
+        panel.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
+        panel.layer.shadowOpacity = 0.18;
+        UIVisualEffectView *surface = [[UIVisualEffectView alloc] initWithEffect:material];
+        surface.frame = panel.bounds;
+        surface.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        surface.layer.cornerRadius = 24.0;
+        surface.layer.cornerCurve = kCACornerCurveContinuous;
+        surface.clipsToBounds = YES;
+        surface.userInteractionEnabled = NO;
+        [panel addSubview:surface];
+
+        UIVisualEffectView *backgroundBlur = [[UIVisualEffectView alloc]
+            initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
+        backgroundBlur.frame = backdrop.bounds;
+        backgroundBlur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        backgroundBlur.userInteractionEnabled = NO;
+        [backdrop addSubview:backgroundBlur];
+    }
+
     UILabel *header = [[UILabel alloc] initWithFrame:CGRectMake(12.0, 0.0, CGRectGetWidth(panelFrame) - 24.0, 28.0)];
     header.text = @"登录渠道";
     header.font = [UIFont systemFontOfSize:11.0 weight:UIFontWeightMedium];
     header.textColor = [UIColor colorWithWhite:1.0 alpha:0.50];
+    if (glassMenu) {
+        header.textAlignment = NSTextAlignmentCenter;
+        header.textColor = UIColor.whiteColor;
+        header.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold];
+    }
     [panel addSubview:header];
 
     UIView *divider = [[UIView alloc] initWithFrame:CGRectMake(10.0, 28.0, CGRectGetWidth(panelFrame) - 20.0, 0.5)];
@@ -433,6 +471,13 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
     [biliBtn addTarget:self action:@selector(onSelectBili) forControlEvents:UIControlEventTouchUpInside];
     [panel addSubview:biliBtn];
 
+    if (glassMenu) {
+        for (ABBridgeMenuOptionButton *row in @[officialBtn, biliBtn]) {
+            row.layer.cornerRadius = 14.0;
+            row.layer.borderWidth = 0.0;
+        }
+    }
+
     [window addSubview:backdrop];
     [window bringSubviewToFront:self.button];
     [window addSubview:panel];
@@ -443,7 +488,7 @@ static UIColor *ABOfficialAccentColor(CGFloat alpha) {
     self.menuState = @"visible";
     [self updateButton];
 
-    panel.alpha = 0.0;
+    panel.alpha = glassMenu ? 1.0 : 0.0;
     panel.transform = CGAffineTransformTranslate(CGAffineTransformMakeScale(0.96, 0.96), 0.0, -4.0);
     [UIView animateWithDuration:0.16
                           delay:0.0
